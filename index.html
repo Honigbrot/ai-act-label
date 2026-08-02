@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Label — Art. 50(4) disclosure marker</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #fbfbfa;
+    --panel: #ffffff;
+    --border: #e4e2dd;
+    --text: #1a1a18;
+    --muted: #6b6862;
+    --accent: #b8542a;
+    --accent-soft: #f6ece7;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171714;
+      --panel: #201f1c;
+      --border: #35332e;
+      --text: #ecebe7;
+      --muted: #9a968d;
+      --accent: #e0855c;
+      --accent-soft: #2c231e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  header {
+    padding: 22px 24px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  h1 { margin: 0 0 4px; font-size: 19px; font-weight: 620; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 74ch; }
+  main { display: grid; grid-template-columns: 292px 1fr; gap: 0; align-items: start; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+
+  aside {
+    padding: 20px 22px 40px;
+    border-right: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: var(--panel);
+    min-height: 100vh;
+  }
+  @media (max-width: 860px) { aside { position: static; min-height: 0; border-right: 0; border-bottom: 1px solid var(--border); } }
+
+  fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+  legend {
+    padding: 0; margin-bottom: 9px;
+    font-size: 11px; font-weight: 650;
+    letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  label.row { display: block; margin-bottom: 11px; font-size: 13px; color: var(--muted); }
+  label.row > span { display: block; margin-bottom: 4px; }
+  input[type="text"], select {
+    width: 100%; padding: 7px 9px;
+    border: 1px solid var(--border); border-radius: 7px;
+    background: var(--bg); color: var(--text);
+    font: inherit; font-size: 13.5px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .val { float: right; font-variant-numeric: tabular-nums; color: var(--text); }
+
+  .seg { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .seg button {
+    padding: 7px 4px; font: inherit; font-size: 12.5px;
+    border: 1px solid var(--border); border-radius: 7px;
+    background: var(--bg); color: var(--muted); cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] {
+    background: var(--accent-soft); border-color: var(--accent);
+    color: var(--accent); font-weight: 600;
+  }
+  .corners { grid-template-columns: repeat(2, 1fr); }
+
+  button.primary {
+    width: 100%; padding: 10px; margin-top: 4px;
+    background: var(--accent); color: #fff; border: 0;
+    border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.primary:disabled { opacity: .4; cursor: default; }
+
+  section.work { padding: 22px 24px 60px; }
+
+  #drop {
+    border: 1.5px dashed var(--border); border-radius: var(--radius);
+    padding: 40px 24px; text-align: center; color: var(--muted);
+    background: var(--panel); cursor: pointer; transition: border-color .12s, background .12s;
+  }
+  #drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  #drop strong { color: var(--text); display: block; margin-bottom: 3px; font-size: 15px; }
+  #drop small { font-size: 12.5px; }
+
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .bar .count { color: var(--muted); font-size: 13px; margin-right: auto; }
+  .bar button {
+    padding: 8px 13px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); color: var(--text); font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .bar button.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px; align-items: start;
+  }
+  .card {
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--panel); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .card .shot {
+    background: repeating-conic-gradient(#00000010 0% 25%, transparent 0% 50%) 50% / 15px 15px;
+    display: grid; place-items: center; padding: 8px; min-height: 130px;
+  }
+  .card canvas { max-width: 100%; height: auto; display: block; border-radius: 3px; }
+  .card .meta {
+    padding: 8px 10px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted);
+  }
+  .card .name {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1;
+  }
+  .card .meta button {
+    border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 11.5px; cursor: pointer;
+  }
+  .card .meta button.x { color: var(--muted); padding: 4px 7px; }
+
+  .note {
+    margin-top: 28px; padding: 14px 16px;
+    border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--panel); font-size: 13px; color: var(--muted); max-width: 80ch;
+  }
+  .note b { color: var(--text); font-weight: 620; }
+  .note p { margin: 0 0 9px; }
+  .note p:last-child { margin: 0; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AI Label</h1>
+  <p>Burns a human-readable “AI-generated” disclosure onto images, for Art. 50(4) EU AI Act. Everything runs in this browser tab — no upload, no account, nothing leaves your machine.</p>
+</header>
+
+<main>
+  <aside>
+    <fieldset>
+      <legend>Label</legend>
+      <label class="row">
+        <span>Wording</span>
+        <select id="preset">
+          <option value="AI-generated">AI-generated</option>
+          <option value="AI-modified">AI-modified</option>
+          <option value="KI-generiert">KI-generiert</option>
+          <option value="KI-bearbeitet">KI-bearbeitet</option>
+          <option value="__custom">Custom…</option>
+        </select>
+      </label>
+      <label class="row hidden" id="customRow">
+        <span>Custom text</span>
+        <input type="text" id="customText" value="AI-generated" maxlength="48">
+      </label>
+      <label class="row">
+        <span>Badge</span>
+        <div class="seg">
+          <button type="button" data-set="badge" data-val="on" aria-pressed="true">AI chip</button>
+          <button type="button" data-set="badge" data-val="off" aria-pressed="false">Text only</button>
+        </div>
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Placement</legend>
+      <label class="row">
+        <span>Corner</span>
+        <div class="seg corners">
+          <button type="button" data-set="corner" data-val="tl" aria-pressed="false">Top left</button>
+          <button type="button" data-set="corner" data-val="tr" aria-pressed="false">Top right</button>
+          <button type="button" data-set="corner" data-val="bl" aria-pressed="true">Bottom left</button>
+          <button type="button" data-set="corner" data-val="br" aria-pressed="false">Bottom right</button>
+        </div>
+      </label>
+      <label class="row">
+        <span>Size <span class="val" id="sizeVal">3.2%</span></span>
+        <input type="range" id="size" min="18" max="70" value="32">
+      </label>
+      <label class="row">
+        <span>Margin <span class="val" id="marginVal">2.5%</span></span>
+        <input type="range" id="margin" min="0" max="80" value="25">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Style</legend>
+      <label class="row">
+        <span>Contrast</span>
+        <div class="seg">
+          <button type="button" data-set="theme" data-val="auto" aria-pressed="true">Auto</button>
+          <button type="button" data-set="theme" data-val="dark" aria-pressed="false">Dark pill</button>
+          <button type="button" data-set="theme" data-val="light" aria-pressed="false">Light pill</button>
+          <button type="button" data-set="theme" data-val="outline" aria-pressed="false">Outline</button>
+        </div>
+      </label>
+      <label class="row">
+        <span>Opacity <span class="val" id="opacityVal">92%</span></span>
+        <input type="range" id="opacity" min="40" max="100" value="92">
+      </label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Export</legend>
+      <label class="row">
+        <span>Format</span>
+        <select id="format">
+          <option value="auto">Keep original</option>
+          <option value="image/png">PNG</option>
+          <option value="image/jpeg">JPEG</option>
+        </select>
+      </label>
+      <label class="row">
+        <span>Batch</span>
+        <div class="seg">
+          <button type="button" data-set="batch" data-val="zip" data-norender aria-pressed="true">Single ZIP</button>
+          <button type="button" data-set="batch" data-val="files" data-norender aria-pressed="false">Separate files</button>
+        </div>
+      </label>
+      <label class="row">
+        <span>Filename suffix</span>
+        <input type="text" id="suffix" value="-ai" maxlength="24">
+      </label>
+    </fieldset>
+  </aside>
+
+  <section class="work">
+    <div id="drop" tabindex="0" role="button" aria-label="Add images">
+      <strong>Drop images here</strong>
+      <small>or click to choose · paste with ⌘V · PNG, JPEG, WebP</small>
+    </div>
+    <input type="file" id="file" accept="image/*" multiple class="hidden">
+
+    <div class="bar hidden" id="bar">
+      <span class="count" id="count"></span>
+      <button type="button" id="clear">Clear all</button>
+      <button type="button" id="add">Add more</button>
+      <button type="button" class="go" id="downloadAll">Download all</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="note">
+      <p><b>What this covers.</b> The visible disclosure a deployer owes under Art. 50(4) for deep fakes — content resembling people, objects, places or events that could plausibly exist and reads as authentic. Put it on the asset itself, visible at first exposure.</p>
+      <p><b>What it doesn't.</b> The machine-readable marking in Art. 50(2) is the generator vendor's duty, not yours. Note that re-encoding an image strips C2PA and other provenance metadata — <b>keep the untouched original</b> next to the labelled export, and label from a copy.</p>
+      <p><b>Not legal advice.</b> Wording and placement should be signed off before it becomes agency policy.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const S = {
+    text: 'AI-generated',
+    badge: 'on',
+    corner: 'bl',
+    size: 32,      // ×0.001 of image height
+    margin: 25,    // ×0.001 of min(w,h)
+    theme: 'auto',
+    opacity: 92,
+    format: 'auto',
+    batch: 'zip',
+    suffix: '-ai'
+  };
+
+  const items = [];
+  let seq = 0;
+
+  const $ = id => document.getElementById(id);
+  const grid = $('grid'), bar = $('bar'), drop = $('drop');
+
+  /* ---------- label rendering ---------- */
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+
+  // Mean perceived luminance of a region, so "auto" can pick a readable pill.
+  function regionLuma(ctx, x, y, w, h, cw, ch) {
+    x = Math.max(0, Math.floor(x)); y = Math.max(0, Math.floor(y));
+    w = Math.min(Math.ceil(w), cw - x); h = Math.min(Math.ceil(h), ch - y);
+    if (w <= 0 || h <= 0) return 0.5;
+    const d = ctx.getImageData(x, y, w, h).data;
+    const step = Math.max(4, Math.floor(d.length / 4 / 2000) * 4);
+    let sum = 0, n = 0;
+    for (let i = 0; i < d.length; i += step) {
+      sum += (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255;
+      n++;
+    }
+    return n ? sum / n : 0.5;
+  }
+
+  function drawLabel(ctx, cw, ch) {
+    const fs = Math.max(11, ch * (S.size / 1000));
+    const pad = fs * 0.62;
+    const gap = fs * 0.42;
+    const pillH = fs * 1.95;
+    const radius = pillH / 2;
+    const chipFs = fs * 0.76;
+
+    ctx.font = `600 ${fs}px ${FONT}`;
+    const textW = ctx.measureText(S.text).width;
+
+    let chipW = 0, chipH = 0;
+    if (S.badge === 'on') {
+      ctx.font = `700 ${chipFs}px ${FONT}`;
+      chipW = ctx.measureText('AI').width + chipFs * 0.95;
+      chipH = fs * 1.24;
+    }
+
+    const pillW = pad + (S.badge === 'on' ? chipW + gap : 0) + textW + pad;
+    const m = Math.min(cw, ch) * (S.margin / 1000);
+    const x = (S.corner === 'tl' || S.corner === 'bl') ? m : cw - pillW - m;
+    const y = (S.corner === 'tl' || S.corner === 'tr') ? m : ch - pillH - m;
+
+    // Resolve palette
+    let theme = S.theme;
+    if (theme === 'auto') {
+      theme = regionLuma(ctx, x, y, pillW, pillH, cw, ch) > 0.55 ? 'dark' : 'light';
+    }
+    const dark = theme === 'dark';
+    const outline = theme === 'outline';
+
+    const pillFill = outline ? 'rgba(0,0,0,0.34)' : (dark ? '#141414' : '#ffffff');
+    const fg       = outline ? '#ffffff'         : (dark ? '#ffffff' : '#141414');
+    const ring     = outline ? 'rgba(255,255,255,0.92)'
+                             : (dark ? 'rgba(255,255,255,0.26)' : 'rgba(0,0,0,0.18)');
+
+    ctx.save();
+    ctx.globalAlpha = S.opacity / 100;
+
+    // Pill + hairline ring, so it survives on a busy background either way.
+    roundRect(ctx, x, y, pillW, pillH, radius);
+    ctx.fillStyle = pillFill;
+    ctx.fill();
+    ctx.lineWidth = Math.max(1, fs * 0.055);
+    ctx.strokeStyle = ring;
+    ctx.stroke();
+
+    const midY = y + pillH / 2;
+    let cursor = x + pad;
+
+    if (S.badge === 'on') {
+      roundRect(ctx, cursor, midY - chipH / 2, chipW, chipH, chipH * 0.3);
+      ctx.fillStyle = fg;
+      ctx.fill();
+      ctx.font = `700 ${chipFs}px ${FONT}`;
+      ctx.fillStyle = pillFill === 'rgba(0,0,0,0.34)' ? '#141414' : pillFill;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('AI', cursor + chipW / 2, midY + chipFs * 0.04);
+      cursor += chipW + gap;
+    }
+
+    ctx.font = `600 ${fs}px ${FONT}`;
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(S.text, cursor, midY + fs * 0.04);
+
+    ctx.restore();
+  }
+
+  function compose(item) {
+    const c = document.createElement('canvas');
+    c.width = item.w;
+    c.height = item.h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(item.bitmap, 0, 0);
+    drawLabel(ctx, c.width, c.height);
+    return c;
+  }
+
+  /* ---------- minimal ZIP writer (stored, no deflate) ---------- */
+
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(buf) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function dosStamp(d) {
+    return {
+      time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      date: ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+    };
+  }
+
+  // PNG and JPEG are already compressed, so entries are stored rather than deflated —
+  // deflate would cost time and save close to nothing.
+  function buildZip(entries) {
+    const enc = new TextEncoder();
+    const { time, date } = dosStamp(new Date());
+    const locals = [], centrals = [];
+    let offset = 0;
+
+    for (const e of entries) {
+      const name = enc.encode(e.name);
+      const crc = crc32(e.bytes);
+      const size = e.bytes.length;
+
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true);   // UTF-8 filenames, so umlauts survive
+      lh.setUint16(8, 0, true);        // stored
+      lh.setUint16(10, time, true);
+      lh.setUint16(12, date, true);
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, size, true);
+      lh.setUint32(22, size, true);
+      lh.setUint16(26, name.length, true);
+      lh.setUint16(28, 0, true);
+      locals.push(new Uint8Array(lh.buffer), name, e.bytes);
+
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true);
+      ch.setUint16(4, 20, true);
+      ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true);
+      ch.setUint16(10, 0, true);
+      ch.setUint16(12, time, true);
+      ch.setUint16(14, date, true);
+      ch.setUint32(16, crc, true);
+      ch.setUint32(20, size, true);
+      ch.setUint32(24, size, true);
+      ch.setUint16(28, name.length, true);
+      ch.setUint32(38, 0, true);
+      ch.setUint32(42, offset, true);
+      centrals.push(new Uint8Array(ch.buffer), name);
+
+      offset += 30 + name.length + size;
+    }
+
+    const cdSize = centrals.reduce((n, p) => n + p.length, 0);
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, entries.length, true);
+    eocd.setUint16(10, entries.length, true);
+    eocd.setUint32(12, cdSize, true);
+    eocd.setUint32(16, offset, true);
+
+    return new Blob([...locals, ...centrals, new Uint8Array(eocd.buffer)],
+                    { type: 'application/zip' });
+  }
+
+  // Two source files can share a name; ZIP entries must not collide.
+  function uniqueNames(list) {
+    const seen = new Map();
+    return list.map(n => {
+      const hits = (seen.get(n) || 0) + 1;
+      seen.set(n, hits);
+      if (hits === 1) return n;
+      const dot = n.lastIndexOf('.');
+      return dot > 0 ? `${n.slice(0, dot)} (${hits})${n.slice(dot)}` : `${n} (${hits})`;
+    });
+  }
+
+  /* ---------- UI ---------- */
+
+  function outMime(item) {
+    if (S.format !== 'auto') return S.format;
+    return item.mime === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+  }
+
+  function outName(item) {
+    const mime = outMime(item);
+    const ext = mime === 'image/jpeg' ? 'jpg' : 'png';
+    const base = item.name.replace(/\.[^.]+$/, '');
+    return `${base}${S.suffix}.${ext}`;
+  }
+
+  function render() {
+    grid.innerHTML = '';
+    for (const item of items) {
+      const full = compose(item);
+      item.canvas = full;
+
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const shot = document.createElement('div');
+      shot.className = 'shot';
+      const view = document.createElement('canvas');
+      const scale = Math.min(1, 520 / full.width);
+      view.width = Math.round(full.width * scale);
+      view.height = Math.round(full.height * scale);
+      const vctx = view.getContext('2d');
+      vctx.imageSmoothingQuality = 'high';
+      vctx.drawImage(full, 0, 0, view.width, view.height);
+      shot.appendChild(view);
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = `${outName(item)} · ${item.w}×${item.h}`;
+      const dl = document.createElement('button');
+      dl.textContent = 'Download';
+      dl.onclick = () => save(item);
+      const rm = document.createElement('button');
+      rm.className = 'x';
+      rm.textContent = '✕';
+      rm.title = 'Remove';
+      rm.onclick = () => {
+        items.splice(items.indexOf(item), 1);
+        refresh();
+      };
+      meta.append(name, dl, rm);
+
+      card.append(shot, meta);
+      grid.appendChild(card);
+    }
+  }
+
+  function updateBar() {
+    bar.classList.toggle('hidden', items.length === 0);
+    $('count').textContent = items.length === 1 ? '1 image' : `${items.length} images`;
+    $('downloadAll').textContent =
+      items.length > 1 && S.batch === 'zip' ? 'Download ZIP' : 'Download all';
+  }
+
+  function refresh() {
+    updateBar();
+    drop.classList.toggle('hidden', items.length > 0);
+    render();
+  }
+
+  function blobOf(item) {
+    const mime = outMime(item);
+    return new Promise(r =>
+      (item.canvas || compose(item)).toBlob(r, mime, mime === 'image/jpeg' ? 0.92 : undefined));
+  }
+
+  function triggerDownload(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  async function save(item) {
+    triggerDownload(await blobOf(item), outName(item));
+  }
+
+  async function saveAll() {
+    const btn = $('downloadAll');
+    const restore = btn.textContent;
+    btn.disabled = true;
+    try {
+      if (S.batch === 'files' || items.length === 1) {
+        for (let i = 0; i < items.length; i++) {
+          btn.textContent = `Saving ${i + 1}/${items.length}…`;
+          await save(items[i]);
+          await new Promise(r => setTimeout(r, 320)); // browsers throttle burst downloads
+        }
+      } else {
+        const names = uniqueNames(items.map(outName));
+        const entries = [];
+        for (let i = 0; i < items.length; i++) {
+          btn.textContent = `Zipping ${i + 1}/${items.length}…`;
+          const blob = await blobOf(items[i]);
+          entries.push({ name: names[i], bytes: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        const stamp = new Date().toISOString().slice(0, 10);
+        triggerDownload(buildZip(entries), `ai-labelled-${stamp}.zip`);
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = restore;
+      updateBar();
+    }
+  }
+
+  async function addFiles(files) {
+    for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
+      try {
+        // from-image keeps phone/camera EXIF rotation correct on the canvas
+        const bitmap = await createImageBitmap(f, { imageOrientation: 'from-image' });
+        items.push({
+          id: ++seq,
+          name: f.name || `image-${seq}.png`,
+          mime: f.type,
+          bitmap,
+          w: bitmap.width,
+          h: bitmap.height
+        });
+      } catch (e) {
+        console.warn('Could not read', f.name, e);
+      }
+    }
+    refresh();
+  }
+
+  /* ---------- wiring ---------- */
+
+  $('file').addEventListener('change', e => {
+    addFiles(e.target.files);
+    e.target.value = '';
+  });
+  drop.addEventListener('click', () => $('file').click());
+  drop.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); }
+  });
+  $('add').addEventListener('click', () => $('file').click());
+  $('clear').addEventListener('click', () => { items.length = 0; refresh(); });
+  $('downloadAll').addEventListener('click', saveAll);
+
+  ['dragenter', 'dragover'].forEach(ev =>
+    document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev =>
+    document.addEventListener(ev, e => {
+      e.preventDefault();
+      if (ev === 'dragleave' && e.relatedTarget) return;
+      drop.classList.remove('over');
+    }));
+  document.addEventListener('drop', e => {
+    if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files);
+  });
+
+  document.addEventListener('paste', e => {
+    const files = [...(e.clipboardData?.files || [])];
+    if (files.length) addFiles(files);
+  });
+
+  // Segmented controls
+  document.querySelectorAll('[data-set]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.set;
+      S[key] = btn.dataset.val;
+      document.querySelectorAll(`[data-set="${key}"]`).forEach(b =>
+        b.setAttribute('aria-pressed', String(b === btn)));
+      // Some settings only affect how files leave the page, not what is drawn.
+      if (btn.hasAttribute('data-norender')) updateBar(); else render();
+    });
+  });
+
+  // Sliders
+  const sliders = [
+    ['size', 'sizeVal', v => (v / 10).toFixed(1) + '%'],
+    ['margin', 'marginVal', v => (v / 10).toFixed(1) + '%'],
+    ['opacity', 'opacityVal', v => v + '%']
+  ];
+  for (const [id, out, fmt] of sliders) {
+    $(id).addEventListener('input', e => {
+      S[id] = +e.target.value;
+      $(out).textContent = fmt(S[id]);
+      render();
+    });
+  }
+
+  // Wording
+  $('preset').addEventListener('change', e => {
+    const custom = e.target.value === '__custom';
+    $('customRow').classList.toggle('hidden', !custom);
+    S.text = custom ? ($('customText').value || 'AI-generated') : e.target.value;
+    render();
+  });
+  $('customText').addEventListener('input', e => {
+    S.text = e.target.value || 'AI-generated';
+    render();
+  });
+
+  $('format').addEventListener('change', e => { S.format = e.target.value; render(); });
+  $('suffix').addEventListener('input', e => { S.suffix = e.target.value; render(); });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
