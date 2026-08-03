@@ -83,6 +83,18 @@
   }
   .corners { grid-template-columns: repeat(2, 1fr); }
 
+  button.side {
+    width: 100%; padding: 8px; margin-top: 2px;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); color: var(--text);
+    font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button.side:hover { border-color: var(--accent); color: var(--accent); }
+  .hint { margin: 7px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+  .hint code {
+    font-size: 11px; padding: 1px 4px; border-radius: 4px;
+    background: var(--accent-soft); color: var(--accent);
+  }
   button.primary {
     width: 100%; padding: 10px; margin-top: 4px;
     background: var(--accent); color: #fff; border: 0;
@@ -220,6 +232,22 @@
     </fieldset>
 
     <fieldset>
+      <legend>Video overlay</legend>
+      <label class="row">
+        <span>Frame size</span>
+        <select id="vres">
+          <option value="1920x1080">1920 × 1080 — landscape</option>
+          <option value="1080x1920">1080 × 1920 — story / reel</option>
+          <option value="1080x1350">1080 × 1350 — feed portrait</option>
+          <option value="1080x1080">1080 × 1080 — square</option>
+          <option value="3840x2160">3840 × 2160 — 4K</option>
+        </select>
+      </label>
+      <button type="button" class="side" id="labelPng">Download label PNG</button>
+      <p class="hint">Transparent full-frame overlay for ffmpeg — pairs with <code>overlay=0:0</code>. With contrast on Auto this exports the outline pill, which reads over moving footage.</p>
+    </fieldset>
+
+    <fieldset>
       <legend>Export</legend>
       <label class="row">
         <span>Format</span>
@@ -320,7 +348,7 @@
     return n ? sum / n : 0.5;
   }
 
-  function drawLabel(ctx, cw, ch) {
+  function drawLabel(ctx, cw, ch, themeOverride) {
     const fs = Math.max(11, ch * (S.size / 1000));
     const pad = fs * 0.62;
     const gap = fs * 0.42;
@@ -344,7 +372,7 @@
     const y = (S.corner === 'tl' || S.corner === 'tr') ? m : ch - pillH - m;
 
     // Resolve palette
-    let theme = S.theme;
+    let theme = themeOverride || S.theme;
     if (theme === 'auto') {
       theme = regionLuma(ctx, x, y, pillW, pillH, cw, ch) > 0.55 ? 'dark' : 'light';
     }
@@ -585,6 +613,19 @@
     triggerDownload(await blobOf(item), outName(item));
   }
 
+  // A full-frame transparent PNG, so ffmpeg only needs overlay=0:0 and all the
+  // placement maths stays in one place.
+  function exportLabelPng() {
+    const [w, h] = $('vres').value.split('x').map(Number);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    // There are no pixels underneath to sample, so 'auto' resolves to the
+    // outline pill rather than guessing against transparency.
+    drawLabel(ctx, w, h, S.theme === 'auto' ? 'outline' : S.theme);
+    c.toBlob(b => triggerDownload(b, `ai-label-${w}x${h}.png`), 'image/png');
+  }
+
   async function saveAll() {
     const btn = $('downloadAll');
     const restore = btn.textContent;
@@ -648,6 +689,7 @@
   $('add').addEventListener('click', () => $('file').click());
   $('clear').addEventListener('click', () => { items.length = 0; refresh(); });
   $('downloadAll').addEventListener('click', saveAll);
+  $('labelPng').addEventListener('click', exportLabelPng);
 
   ['dragenter', 'dragover'].forEach(ev =>
     document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));

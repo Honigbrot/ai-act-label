@@ -21,6 +21,42 @@ Images are decoded, labelled and re-encoded entirely in the browser via `<canvas
 - Batch download as a single ZIP (written inline, no library) or as separate files
 - EXIF rotation is honoured, so phone-camera images don't come out sideways
 
+## Video
+
+The tool does not re-encode video — that belongs in your editor or in ffmpeg, not in a browser tab. Instead, **Video overlay → Download label PNG** exports a transparent full-frame PNG with the pill positioned exactly as configured, so stills and video carry an identical label.
+
+Pick the frame size, download the PNG, then:
+
+```
+ffmpeg -i source.mp4 -i ai-label-1920x1080.png \
+  -filter_complex "overlay=0:0" \
+  -c:a copy -c:v libx264 -crf 18 -preset medium -pix_fmt yuv420p \
+  labelled.mp4
+```
+
+`-c:a copy` leaves the audio stream untouched, so only the video is re-encoded and only once. The overlay persists for the full duration, which is what a non-artistic ad needs.
+
+With contrast on **Auto**, the PNG export uses the outline pill — a translucent dark pill with a white ring and white text — because there are no pixels underneath to sample and that variant stays legible over moving footage.
+
+### Video and audio have their own rules
+
+The Code of Practice asks for more than a single label on a frame:
+
+| Content | Expected disclosure |
+|---|---|
+| Deepfake video, not real-time | Disclaimer at the start **or** the icon in a fixed position throughout |
+| Deepfake video, real-time | Icon non-intrusively throughout, plus an opening disclaimer |
+| Artistic / satirical / fictional video | Icon for a sufficient duration; for a film, a note in opening and closing credits is normally enough — no permanent on-screen display |
+| Deepfake audio under 30 s | Short spoken disclaimer, plain language, at the beginning |
+| Deepfake audio over 30 s | Same, repeated at intervals throughout |
+| Images | Icon consistently at any exposure, in a fixed place |
+
+An advertisement is not “evidently artistic”, so the relaxed film-credits treatment does not apply to it.
+
+**An AI voiceover is a separate obligation.** If the narration is synthetic, the spoken disclaimer is owed on top of the visual label — a burned-in pill does not discharge it.
+
+> The “AI” mark is an **interim** icon. The Commission has a permanent design in development, so expect to re-export once it lands.
+
 ## What this does and does not cover
 
 **Covers** — the visible disclosure a *deployer* owes under Art. 50(4) for deep fakes: content resembling persons, objects, places or events that could plausibly exist and that reads as authentic. Per the Commission's Article 50 Guidelines, a photorealistic image of an *invented* person is still in scope; the test is plausibility, not whether a real individual is depicted. Place the label on the asset itself, visible at first exposure (Art. 50(5)).
