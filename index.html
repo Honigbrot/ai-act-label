@@ -83,18 +83,6 @@
   }
   .corners { grid-template-columns: repeat(2, 1fr); }
 
-  button.side {
-    width: 100%; padding: 8px; margin-top: 2px;
-    border: 1px solid var(--border); border-radius: 8px;
-    background: var(--bg); color: var(--text);
-    font: inherit; font-size: 13px; cursor: pointer;
-  }
-  button.side:hover { border-color: var(--accent); color: var(--accent); }
-  .hint { margin: 7px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
-  .hint code {
-    font-size: 11px; padding: 1px 4px; border-radius: 4px;
-    background: var(--accent-soft); color: var(--accent);
-  }
   button.primary {
     width: 100%; padding: 10px; margin-top: 4px;
     background: var(--accent); color: #fff; border: 0;
@@ -146,24 +134,6 @@
     border-radius: 6px; padding: 4px 8px; font: inherit; font-size: 11.5px; cursor: pointer;
   }
   .card .meta button.x { color: var(--muted); padding: 4px 7px; }
-  .card .meta button.run {
-    background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600;
-  }
-  .card .meta button:disabled { opacity: .45; cursor: default; }
-  .tag {
-    font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
-    padding: 2px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent);
-  }
-  .prog { height: 3px; background: var(--border); position: relative; overflow: hidden; }
-  .prog i {
-    position: absolute; inset: 0 auto 0 0; width: 0;
-    background: var(--accent); transition: width .15s linear;
-  }
-  .stat {
-    padding: 6px 10px; font-size: 11.5px; color: var(--muted);
-    border-top: 1px solid var(--border);
-  }
-  .stat.warn { color: var(--accent); }
 
   .note {
     margin-top: 28px; padding: 14px 16px;
@@ -250,28 +220,6 @@
     </fieldset>
 
     <fieldset>
-      <legend>Video</legend>
-      <p class="hint">
-        In-browser labelling re-encodes through a canvas, which costs some quality.
-        Fine for social cuts and quick turnarounds. For a master, take the label PNG
-        below into your editor or ffmpeg instead — that route leaves the audio
-        untouched and encodes once, offline.
-      </p>
-      <label class="row" style="margin-top:12px">
-        <span>Label PNG for your editor</span>
-        <select id="vres">
-          <option value="1920x1080">1920 × 1080 — landscape</option>
-          <option value="1080x1920">1080 × 1920 — story / reel</option>
-          <option value="1080x1350">1080 × 1350 — feed portrait</option>
-          <option value="1080x1080">1080 × 1080 — square</option>
-          <option value="3840x2160">3840 × 2160 — 4K</option>
-        </select>
-      </label>
-      <button type="button" class="side" id="labelPng">Download label PNG</button>
-      <p class="hint">Transparent full-frame overlay for ffmpeg — pairs with <code>overlay=0:0</code>. With contrast on Auto this exports the outline pill, which reads over moving footage.</p>
-    </fieldset>
-
-    <fieldset>
       <legend>Export</legend>
       <label class="row">
         <span>Format</span>
@@ -296,11 +244,11 @@
   </aside>
 
   <section class="work">
-    <div id="drop" tabindex="0" role="button" aria-label="Add images or video">
-      <strong>Drop images or video here</strong>
-      <small>or click to choose · paste with ⌘V · PNG, JPEG, WebP · MP4, MOV, WebM</small>
+    <div id="drop" tabindex="0" role="button" aria-label="Add images">
+      <strong>Drop images here</strong>
+      <small>or click to choose · paste with ⌘V · PNG, JPEG, WebP</small>
     </div>
-    <input type="file" id="file" accept="image/*,video/*" multiple class="hidden">
+    <input type="file" id="file" accept="image/*" multiple class="hidden">
 
     <div class="bar hidden" id="bar">
       <span class="count" id="count"></span>
@@ -335,12 +283,6 @@
     batch: 'zip',
     suffix: '-ai'
   };
-
-  // Bits per pixel per frame. Measured across 0.15 / 0.30 / 0.50 on identical
-  // input: SSIM 0.96200 / 0.96296 / 0.96338 and PSNR 24.624 / 24.634 / 24.639 dB.
-  // That is +85% file size for +0.015 dB, so the ceiling is the canvas round-trip
-  // and MediaRecorder's live-tuned encoder, not the bitrate. Sitting at the knee.
-  const BITS_PER_PIXEL = 0.2;
 
   const items = [];
   let seq = 0;
@@ -378,7 +320,7 @@
     return n ? sum / n : 0.5;
   }
 
-  function drawLabel(ctx, cw, ch, themeOverride) {
+  function drawLabel(ctx, cw, ch) {
     const fs = Math.max(11, ch * (S.size / 1000));
     const pad = fs * 0.62;
     const gap = fs * 0.42;
@@ -402,7 +344,7 @@
     const y = (S.corner === 'tl' || S.corner === 'tr') ? m : ch - pillH - m;
 
     // Resolve palette
-    let theme = themeOverride || S.theme;
+    let theme = S.theme;
     if (theme === 'auto') {
       theme = regionLuma(ctx, x, y, pillW, pillH, cw, ch) > 0.55 ? 'dark' : 'light';
     }
@@ -449,19 +391,13 @@
     ctx.restore();
   }
 
-  // Sampling contrast per frame would make the pill flicker as the footage changes,
-  // so video locks to one variant. Outline reads over almost any moving image.
-  function videoTheme() {
-    return S.theme === 'auto' ? 'outline' : S.theme;
-  }
-
   function compose(item) {
     const c = document.createElement('canvas');
     c.width = item.w;
     c.height = item.h;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(item.kind === 'video' ? item.poster : item.bitmap, 0, 0);
-    drawLabel(ctx, c.width, c.height, item.kind === 'video' ? videoTheme() : undefined);
+    ctx.drawImage(item.bitmap, 0, 0);
+    drawLabel(ctx, c.width, c.height);
     return c;
   }
 
@@ -594,79 +530,34 @@
       vctx.drawImage(full, 0, 0, view.width, view.height);
       shot.appendChild(view);
 
-      card.appendChild(shot);
-
-      const isVideo = item.kind === 'video';
-      if (isVideo) {
-        const prog = document.createElement('div');
-        prog.className = 'prog';
-        const fill = document.createElement('i');
-        prog.appendChild(fill);
-        card.appendChild(prog);
-        item.el = { fill };
-      }
-
       const meta = document.createElement('div');
       meta.className = 'meta';
-
-      if (isVideo) {
-        const tag = document.createElement('span');
-        tag.className = 'tag';
-        tag.textContent = 'video';
-        meta.appendChild(tag);
-      }
-
       const name = document.createElement('span');
       name.className = 'name';
-      name.textContent = isVideo
-        ? `${item.w}×${item.h} · ${item.duration.toFixed(1)}s`
-        : `${outName(item)} · ${item.w}×${item.h}`;
-
+      name.textContent = `${outName(item)} · ${item.w}×${item.h}`;
       const dl = document.createElement('button');
-      dl.textContent = isVideo ? 'Label video' : 'Download';
-      if (isVideo) dl.className = 'run';
-      dl.onclick = () => isVideo ? runVideo(item, dl) : save(item);
-
+      dl.textContent = 'Download';
+      dl.onclick = () => save(item);
       const rm = document.createElement('button');
       rm.className = 'x';
       rm.textContent = '✕';
       rm.title = 'Remove';
       rm.onclick = () => {
-        if (item.url) URL.revokeObjectURL(item.url);
         items.splice(items.indexOf(item), 1);
         refresh();
       };
       meta.append(name, dl, rm);
-      card.appendChild(meta);
 
-      if (isVideo) {
-        const stat = document.createElement('div');
-        stat.className = 'stat';
-        stat.textContent =
-          `Encodes in real time, about ${Math.ceil(item.duration)}s. Keep this tab visible.`;
-        card.appendChild(stat);
-        item.el.stat = stat;
-      }
-
+      card.append(shot, meta);
       grid.appendChild(card);
     }
   }
 
-  const images = () => items.filter(i => i.kind !== 'video');
-
   function updateBar() {
     bar.classList.toggle('hidden', items.length === 0);
-    const nImg = images().length, nVid = items.length - nImg;
-    const parts = [];
-    if (nImg) parts.push(nImg === 1 ? '1 image' : `${nImg} images`);
-    if (nVid) parts.push(nVid === 1 ? '1 video' : `${nVid} videos`);
-    $('count').textContent = parts.join(' · ');
-
-    // Videos encode one at a time from their own card, so the bar only drives images.
-    const btn = $('downloadAll');
-    btn.textContent = nImg > 1 && S.batch === 'zip' ? 'Download ZIP' : 'Download all';
-    btn.disabled = nImg === 0;
-    btn.title = nImg === 0 ? 'Use “Label video” on each video card' : '';
+    $('count').textContent = items.length === 1 ? '1 image' : `${items.length} images`;
+    $('downloadAll').textContent =
+      items.length > 1 && S.batch === 'zip' ? 'Download ZIP' : 'Download all';
   }
 
   function refresh() {
@@ -694,178 +585,23 @@
     triggerDownload(await blobOf(item), outName(item));
   }
 
-  /* ---------- video ---------- */
-
-  // MP4 first: ad platforms want it, and WebM is only a fallback for browsers
-  // whose MediaRecorder cannot write MP4.
-  const VIDEO_MIMES = [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-    'video/mp4;codecs=avc1.42E01E',
-    'video/mp4',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm'
-  ];
-
-  function pickVideoMime() {
-    if (typeof MediaRecorder === 'undefined') return null;
-    return VIDEO_MIMES.find(m => MediaRecorder.isTypeSupported(m)) || null;
-  }
-
-  function videoBitrate(w, h) {
-    return Math.min(40e6, Math.max(4e6, Math.round(w * h * 30 * BITS_PER_PIXEL)));
-  }
-
-  function videoOutName(item, mime) {
-    const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-    return `${item.name.replace(/\.[^.]+$/, '')}${S.suffix}.${ext}`;
-  }
-
-  async function exportVideo(item, onProgress) {
-    const mime = pickVideoMime();
-    if (!mime) throw new Error('This browser cannot record video.');
-
-    const v = document.createElement('video');
-    v.playsInline = true;
-    v.preload = 'auto';
-    await new Promise((res, rej) => {
-      v.onloadeddata = res;
-      v.onerror = () => rej(new Error('Could not decode this video.'));
-      v.src = item.url;
-    });
-
-    const { w, h } = item;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
-    const ctx = canvas.getContext('2d');
-
-    // captureStream(0) emits a frame only when asked, so each decoded source frame
-    // maps to exactly one output frame instead of being resampled on a timer —
-    // no duplicated or dropped frames, and no judder.
-    let stream = canvas.captureStream(0);
-    const vt = stream.getVideoTracks()[0];
-    let requestFrame = vt && typeof vt.requestFrame === 'function' ? () => vt.requestFrame() : null;
-    if (!requestFrame) {
-      stream.getTracks().forEach(t => t.stop());
-      stream = canvas.captureStream(30);
-    }
-
-    // Routing audio through WebAudio carries the track into the recording without
-    // ever connecting it to ac.destination, so nothing plays out loud.
-    let ac = null;
-    try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      const dest = ac.createMediaStreamDestination();
-      ac.createMediaElementSource(v).connect(dest);
-      dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
-    } catch (e) {
-      console.warn('Continuing without an audio track:', e);
-    }
-
-    const rec = new MediaRecorder(stream, {
-      mimeType: mime,
-      videoBitsPerSecond: videoBitrate(w, h),
-      audioBitsPerSecond: 256000
-    });
-    const chunks = [];
-    rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise(r => { rec.onstop = r; });
-
-    const theme = videoTheme();
-    const paint = () => {
-      ctx.drawImage(v, 0, 0, w, h);
-      drawLabel(ctx, w, h, theme);
-      if (requestFrame) requestFrame();
-    };
-
-    paint();                       // label the very first frame before recording opens
-    rec.start(500);
-    await v.play();
-
-    const rvfc = typeof v.requestVideoFrameCallback === 'function';
-    const schedule = fn => rvfc ? v.requestVideoFrameCallback(fn) : requestAnimationFrame(fn);
-
-    await new Promise(done => {
-      v.onended = done;
-      const tick = () => {
-        if (v.ended || v.paused) { done(); return; }
-        paint();
-        onProgress(Math.min(0.99, v.currentTime / (v.duration || 1)));
-        schedule(tick);
-      };
-      schedule(tick);
-    });
-
-    paint();
-    await new Promise(r => setTimeout(r, 150));   // let the tail frames flush
-    rec.stop();
-    await stopped;
-    if (ac) ac.close();
-    onProgress(1);
-
-    if (!chunks.length) throw new Error('Nothing was recorded.');
-    return { blob: new Blob(chunks, { type: mime }), mime };
-  }
-
-  async function runVideo(item, btn) {
-    const { fill, stat } = item.el;
-    btn.disabled = true;
-    stat.className = 'stat';
-    stat.textContent = 'Labelling…';
-    try {
-      const { blob, mime } = await exportVideo(item, p => {
-        fill.style.width = (p * 100).toFixed(1) + '%';
-        stat.textContent = `Labelling… ${Math.round(p * 100)}%`;
-      });
-      const name = videoOutName(item, mime);
-      triggerDownload(blob, name);
-      stat.textContent = `Saved ${name} · ${(blob.size / 1048576).toFixed(1)} MB`;
-      if (!mime.startsWith('video/mp4')) {
-        stat.className = 'stat warn';
-        stat.textContent += ' — WebM; this browser cannot write MP4';
-      }
-    } catch (e) {
-      stat.className = 'stat warn';
-      stat.textContent = e.message || 'Export failed.';
-    } finally {
-      btn.disabled = false;
-      fill.style.width = '0';
-    }
-  }
-
-  // A full-frame transparent PNG, so ffmpeg only needs overlay=0:0 and all the
-  // placement maths stays in one place.
-  function exportLabelPng() {
-    const [w, h] = $('vres').value.split('x').map(Number);
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d', { willReadFrequently: true });
-    // There are no pixels underneath to sample, so 'auto' resolves to the
-    // outline pill rather than guessing against transparency.
-    drawLabel(ctx, w, h, S.theme === 'auto' ? 'outline' : S.theme);
-    c.toBlob(b => triggerDownload(b, `ai-label-${w}x${h}.png`), 'image/png');
-  }
-
   async function saveAll() {
     const btn = $('downloadAll');
     const restore = btn.textContent;
-    const list = images();
-    if (!list.length) return;
     btn.disabled = true;
     try {
-      if (S.batch === 'files' || list.length === 1) {
-        for (let i = 0; i < list.length; i++) {
-          btn.textContent = `Saving ${i + 1}/${list.length}…`;
-          await save(list[i]);
+      if (S.batch === 'files' || items.length === 1) {
+        for (let i = 0; i < items.length; i++) {
+          btn.textContent = `Saving ${i + 1}/${items.length}…`;
+          await save(items[i]);
           await new Promise(r => setTimeout(r, 320)); // browsers throttle burst downloads
         }
       } else {
-        const names = uniqueNames(list.map(outName));
+        const names = uniqueNames(items.map(outName));
         const entries = [];
-        for (let i = 0; i < list.length; i++) {
-          btn.textContent = `Zipping ${i + 1}/${list.length}…`;
-          const blob = await blobOf(list[i]);
+        for (let i = 0; i < items.length; i++) {
+          btn.textContent = `Zipping ${i + 1}/${items.length}…`;
+          const blob = await blobOf(items[i]);
           entries.push({ name: names[i], bytes: new Uint8Array(await blob.arrayBuffer()) });
         }
         const stamp = new Date().toISOString().slice(0, 10);
@@ -878,58 +614,20 @@
     }
   }
 
-  function loadVideo(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const v = document.createElement('video');
-      v.preload = 'metadata';
-      v.muted = true;
-      v.playsInline = true;
-      v.onloadedmetadata = () => resolve({ v, url });
-      v.onerror = () => { URL.revokeObjectURL(url); reject(new Error('unreadable video')); };
-      v.src = url;
-    });
-  }
-
-  function seekTo(v, t) {
-    return new Promise(res => { v.onseeked = res; v.currentTime = t; });
-  }
-
   async function addFiles(files) {
     for (const f of files) {
+      if (!f.type.startsWith('image/')) continue;
       try {
-        if (f.type.startsWith('image/')) {
-          // from-image keeps phone/camera EXIF rotation correct on the canvas
-          const bitmap = await createImageBitmap(f, { imageOrientation: 'from-image' });
-          items.push({
-            kind: 'image',
-            id: ++seq,
-            name: f.name || `image-${seq}.png`,
-            mime: f.type,
-            bitmap,
-            w: bitmap.width,
-            h: bitmap.height
-          });
-        } else if (f.type.startsWith('video/')) {
-          const { v, url } = await loadVideo(f);
-          // A frame just past the start makes a more useful preview than black.
-          await seekTo(v, Math.min(0.1, (v.duration || 0) / 2));
-          const poster = document.createElement('canvas');
-          poster.width = v.videoWidth;
-          poster.height = v.videoHeight;
-          poster.getContext('2d').drawImage(v, 0, 0);
-          items.push({
-            kind: 'video',
-            id: ++seq,
-            name: f.name || `video-${seq}.mp4`,
-            mime: f.type,
-            url,
-            poster,
-            w: v.videoWidth,
-            h: v.videoHeight,
-            duration: v.duration || 0
-          });
-        }
+        // from-image keeps phone/camera EXIF rotation correct on the canvas
+        const bitmap = await createImageBitmap(f, { imageOrientation: 'from-image' });
+        items.push({
+          id: ++seq,
+          name: f.name || `image-${seq}.png`,
+          mime: f.type,
+          bitmap,
+          w: bitmap.width,
+          h: bitmap.height
+        });
       } catch (e) {
         console.warn('Could not read', f.name, e);
       }
@@ -950,7 +648,6 @@
   $('add').addEventListener('click', () => $('file').click());
   $('clear').addEventListener('click', () => { items.length = 0; refresh(); });
   $('downloadAll').addEventListener('click', saveAll);
-  $('labelPng').addEventListener('click', exportLabelPng);
 
   ['dragenter', 'dragover'].forEach(ev =>
     document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
