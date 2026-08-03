@@ -23,9 +23,19 @@ Images are decoded, labelled and re-encoded entirely in the browser via `<canvas
 
 ## Video
 
-The tool does not re-encode video — that belongs in your editor or in ffmpeg, not in a browser tab. Instead, **Video overlay → Download label PNG** exports a transparent full-frame PNG with the pill positioned exactly as configured, so stills and video carry an identical label.
+Drop a video in the same way as an image and press **Label video**. You get a labelled MP4 back, with the audio intact. No terminal, no ffmpeg.
 
-Pick the frame size, download the PNG, then:
+Encoding runs in real time — a 30-second ad takes about 30 seconds — and the tab has to stay visible while it works, because browsers throttle background tabs and the recording would capture stale frames. Progress shows on the card.
+
+Videos are labelled one at a time from their own card; the ZIP batch button covers images only.
+
+With contrast on **Auto**, video uses the outline pill — a translucent dark pill with a white ring and white text. Sampling contrast per frame would make the pill flicker as the footage changes, so video locks to a single variant, and outline stays legible over almost anything.
+
+Output is MP4 (H.264 + AAC) wherever the browser's `MediaRecorder` supports it, which covers current Chrome, Edge and Safari. On a browser that can only write WebM you'll get WebM plus a warning on the card.
+
+### Also: a label PNG for your editor
+
+**Video overlay → Download label PNG** exports a transparent full-frame PNG with the pill positioned exactly as configured. Useful if you'd rather keep the label in a Premiere/Resolve export preset, or run it through ffmpeg:
 
 ```
 ffmpeg -i source.mp4 -i ai-label-1920x1080.png \
@@ -34,9 +44,7 @@ ffmpeg -i source.mp4 -i ai-label-1920x1080.png \
   labelled.mp4
 ```
 
-`-c:a copy` leaves the audio stream untouched, so only the video is re-encoded and only once. The overlay persists for the full duration, which is what a non-artistic ad needs.
-
-With contrast on **Auto**, the PNG export uses the outline pill — a translucent dark pill with a white ring and white text — because there are no pixels underneath to sample and that variant stays legible over moving footage.
+`-c:a copy` leaves the audio stream untouched. Note that a Homebrew ffmpeg built without libfreetype has no `drawtext` filter, which is why this uses an overlay image rather than drawing text directly.
 
 ### Video and audio have their own rules
 
